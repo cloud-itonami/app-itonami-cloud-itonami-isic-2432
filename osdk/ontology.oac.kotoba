@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-2432
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.nonferrouscastingfoundryops.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-2432")
+  (:iri-base "https://itonami.cloud/ns/nonferrous-casting-foundry-ops#")
+
+  (class :nonferrous-casting-foundry-ops/ProductionBatch
+    (:extends [:kotoba/Resource])
+    (:implements [:nonferrous-casting-foundry-ops/DomainGovernedArtifact])
+    (:primary-key :nonferrous-casting-foundry-ops/batchId)
+    (:required [:nonferrous-casting-foundry-ops/batchId :nonferrous-casting-foundry-ops/alloyGrade :nonferrous-casting-foundry-ops/castWeightKg :nonferrous-casting-foundry-ops/defectRatePercent :nonferrous-casting-foundry-ops/pourTimestamp :nonferrous-casting-foundry-ops/isApproved :nonferrous-casting-foundry-ops/entryId])
+    (:invariant "The advisor must never issue direct equipment control commands; all actions are advisory and require operator confirmation or Governor appro")
+    (:meaning "Autonomous LLM advisor that coordinates back-office foundry plant operations without direct furnace or pouring-line equipment control author"))
+
+  (class :nonferrous-casting-foundry-ops/FoundryEquipment
+    (:extends [:kotoba/Resource])
+    (:implements [:nonferrous-casting-foundry-ops/DomainGovernedArtifact])
+    (:primary-key :nonferrous-casting-foundry-ops/equipmentId)
+    (:required [:nonferrous-casting-foundry-ops/equipmentId :nonferrous-casting-foundry-ops/equipmentType :nonferrous-casting-foundry-ops/lastMaintenanceDate :nonferrous-casting-foundry-ops/operatingHours :nonferrous-casting-foundry-ops/isOperational :nonferrous-casting-foundry-ops/batchId :nonferrous-casting-foundry-ops/concernId])
+    (:invariant "No action may be executed without a passing Governor validation check; rejected actions are logged in the audit ledger.")
+    (:meaning "Independent governance layer that validates advisor actions against safety, quality, and regulatory constraints before allowing execution."))
+
+  (class :nonferrous-casting-foundry-ops/MaintenanceSchedule
+    (:extends [:kotoba/Resource])
+    (:implements [:nonferrous-casting-foundry-ops/DomainGovernedArtifact])
+    (:primary-key :nonferrous-casting-foundry-ops/scheduleId)
+    (:required [:nonferrous-casting-foundry-ops/scheduleId :nonferrous-casting-foundry-ops/scheduledDate :nonferrous-casting-foundry-ops/completedDate :nonferrous-casting-foundry-ops/maintenanceType :nonferrous-casting-foundry-ops/technicianNotes :nonferrous-casting-foundry-ops/equipmentId])
+    (:invariant "Only alloy grades present in the registry may be used in production batches; unregistered grades require explicit Governor approval.")
+    (:meaning "Canonical registry of approved non-ferrous alloy grades (aluminum, copper, zinc, brass, bronze, magnesium) with their casting parameters."))
+
+  (class :nonferrous-casting-foundry-ops/SafetyConcern
+    (:extends [:kotoba/Resource])
+    (:implements [:nonferrous-casting-foundry-ops/DomainGovernedArtifact])
+    (:primary-key :nonferrous-casting-foundry-ops/concernId)
+    (:required [:nonferrous-casting-foundry-ops/concernId :nonferrous-casting-foundry-ops/severityLevel :nonferrous-casting-foundry-ops/reportedBy :nonferrous-casting-foundry-ops/reportedAt :nonferrous-casting-foundry-ops/isResolved :nonferrous-casting-foundry-ops/resolutionNotes])
+    (:invariant "Entries are never modified or deleted; each entry includes a cryptographic payload hash to detect tampering.")
+    (:meaning "Immutable, append-only ledger that records all governance and operational events for traceability and compliance."))
+
+  (class :nonferrous-casting-foundry-ops/CastingShipment
+    (:extends [:kotoba/Resource])
+    (:implements [:nonferrous-casting-foundry-ops/DomainGovernedArtifact])
+    (:primary-key :nonferrous-casting-foundry-ops/shipmentId)
+    (:required [:nonferrous-casting-foundry-ops/shipmentId :nonferrous-casting-foundry-ops/destinationCode :nonferrous-casting-foundry-ops/totalWeightKg :nonferrous-casting-foundry-ops/shippedAt :nonferrous-casting-foundry-ops/isDelivered :nonferrous-casting-foundry-ops/batchId])
+    (:invariant "Any batch involving magnesium or zinc alloys must have an active dust control verification before pouring is authorized.")
+    (:meaning "Safety contract governing magnesium and zinc dust handling procedures in the foundry environment."))
+
+  (class :nonferrous-casting-foundry-ops/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:nonferrous-casting-foundry-ops/DomainGovernedArtifact])
+    (:primary-key :nonferrous-casting-foundry-ops/entryId)
+    (:required [:nonferrous-casting-foundry-ops/entryId :nonferrous-casting-foundry-ops/eventType :nonferrous-casting-foundry-ops/actorId :nonferrous-casting-foundry-ops/occurredAt :nonferrous-casting-foundry-ops/payloadHash])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An append-only immutable record of a governance or operational event in the foundry plant."))
+
+  (relation :nonferrous-casting-foundry-ops/batchUsesEquipment
+    (:from :nonferrous-casting-foundry-ops/ProductionBatch)
+    (:to :nonferrous-casting-foundry-ops/FoundryEquipment)
+    (:foreign-key :nonferrous-casting-foundry-ops/batchId))
+
+  (relation :nonferrous-casting-foundry-ops/equipmentHasMaintenance
+    (:from :nonferrous-casting-foundry-ops/FoundryEquipment)
+    (:to :nonferrous-casting-foundry-ops/MaintenanceSchedule)
+    (:foreign-key :nonferrous-casting-foundry-ops/equipmentId))
+
+  (relation :nonferrous-casting-foundry-ops/batchIncludedInShipment
+    (:from :nonferrous-casting-foundry-ops/ProductionBatch)
+    (:to :nonferrous-casting-foundry-ops/CastingShipment)
+    (:foreign-key :nonferrous-casting-foundry-ops/batchId))
+
+  (relation :nonferrous-casting-foundry-ops/safetyConcernRelatesToEquipment
+    (:from :nonferrous-casting-foundry-ops/SafetyConcern)
+    (:to :nonferrous-casting-foundry-ops/FoundryEquipment)
+    (:foreign-key :nonferrous-casting-foundry-ops/concernId))
+
+  (relation :nonferrous-casting-foundry-ops/auditEntryCoversBatch
+    (:from :nonferrous-casting-foundry-ops/AuditLedgerEntry)
+    (:to :nonferrous-casting-foundry-ops/ProductionBatch)
+    (:foreign-key :nonferrous-casting-foundry-ops/entryId))
+
+  (action :nonferrous-casting-foundry-ops/log-production-batch
+    (:target :nonferrous-casting-foundry-ops/ProductionBatch)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record a new non-ferrous casting production batch with alloy grade, weight, and defect rate data."))
+
+  (action :nonferrous-casting-foundry-ops/schedule-equipment-maintenance
+    (:target :nonferrous-casting-foundry-ops/MaintenanceSchedule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a maintenance schedule entry for a foundry equipment asset based on operating hours or predictive triggers."))
+
+  (action :nonferrous-casting-foundry-ops/flag-safety-concern
+    (:target :nonferrous-casting-foundry-ops/SafetyConcern)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Raise a new safety concern with severity classification for molten metal handling, dust control, or equipment hazards."))
+
+  (action :nonferrous-casting-foundry-ops/dispatch-casting-shipment
+    (:target :nonferrous-casting-foundry-ops/CastingShipment)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create and dispatch an outbound shipment of approved non-ferrous castings to a destination facility."))
+
+  (action :nonferrous-casting-foundry-ops/resolve-safety-concern
+    (:target :nonferrous-casting-foundry-ops/SafetyConcern)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Mark a safety concern as resolved with resolution notes documenting the corrective action taken."))
+
+  (action :nonferrous-casting-foundry-ops/append-audit-entry
+    (:target :nonferrous-casting-foundry-ops/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append an immutable audit ledger entry recording a governance or operational event with payload hash."))
+
+)
